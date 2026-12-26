@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react'
+import './App.css'
+import TrendChart from './TrendChart.jsx'
+import ProductChart from './ProductChart.jsx'
+import CountryChart from './CountryChart.jsx'
+
+// The dataset's prices are in pounds sterling.
+const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
+const number = new Intl.NumberFormat('en-GB')
+
+// First and last sale dates in our dataset.
+const FIRST_DATE = '2009-12-01'
+const LAST_DATE = '2011-12-09'
+
+function App() {
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [result, setResult] = useState({ query: null, kpis: null, error: '' })
+
+  // Builds text such as "start_date=2011-01-01&end_date=2011-03-31".
+  const params = new URLSearchParams()
+  if (startDate) params.set('start_date', startDate)
+  if (endDate) params.set('end_date', endDate)
+  const query = params.toString()
+
+  const wrongOrder = startDate !== '' && endDate !== '' && startDate > endDate
+  const loading = !wrongOrder && result.query !== query
+  const { kpis, error } = result
+
+  // Runs when the page opens and whenever the dates change.
+  useEffect(() => {
+    if (wrongOrder) return
+    const controller = new AbortController()
+
+    fetch(`/api/v1/dashboard/kpis?${query}`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error('Request failed')
+        return response.json()
+      })
+      .then((data) => setResult({ query, kpis: data, error: '' }))
+      .catch((problem) => {
+        if (problem.name === 'AbortError') return
+        setResult({ query, kpis: null, error: 'Could not load the figures. Is the backend running?' })
+      })
+
+    // Cancels the old request if the dates change before it finishes.
+    return () => controller.abort()
+  }, [query, wrongOrder])
+
+  function resetDates() {
+    setStartDate('')
+    setEndDate('')
+  }
+
+  const cards = kpis
+    ? [
+        { label: 'Total revenue', value: money.format(kpis.total_revenue) },
+        { label: 'Orders', value: number.format(kpis.total_orders) },
+        { label: 'Units sold', value: number.format(kpis.total_units_sold) },
+        { label: 'Average order value', value: money.format(kpis.average_order_value) },
+        { label: 'Identified customers', value: number.format(kpis.total_customers) },
+      ]
+    : []
+
+  return (
+    <main>
+      <h1>StockPulse Lite</h1>
+      <p>Sales overview</p>
+
+      <div>
+        <label>
+          From{' '}
+          <input type="date" min={FIRST_DATE} max={LAST_DATE} value={startDate}
+            onChange={(event) => setStartDate(event.target.value)} />
+        </label>{' '}
+        <label>
+          To{' '}
+          <input type="date" min={FIRST_DATE} max={LAST_DATE} value={endDate}
+            onChange={(event) => setEndDate(event.target.value)} />
+        </label>{' '}
+        <button type="button" onClick={resetDates}>All dates</button>
+      </div>
+
+      {wrongOrder && <p role="alert">The start date must not be after the end date.</p>}
+      {loading && <p>Loading…</p>}
+      {!wrongOrder && !loading && error && <p role="alert">{error}</p>}
+      {!wrongOrder && !loading && kpis?.total_orders === 0 && <p>No sales in this date range.</p>}
+
+      <div className="kpi-grid" style={{ opacity: loading || wrongOrder ? 0.4 : 1 }}>
+        {cards.map((card) => (
+          <div className="kpi-card" key={card.label}>
+            <p>{card.label}</p>
+            <h2>{card.value}</h2>
+          </div>
+        ))}
+      </div>
+      {!wrongOrder && <TrendChart query={query} />}
+      {!wrongOrder && <ProductChart query={query} />}
+      {!wrongOrder && <CountryChart query={query} />}
+    </main>
+  )
+}
+
+export default App

@@ -20,6 +20,7 @@ class KPIResponse(BaseModel):
     total_orders: int
     total_customers: int
     average_order_value: float
+    total_units_sold: int
 
 
 @router.get("/kpis", response_model=KPIResponse)
@@ -36,10 +37,12 @@ def get_kpis(dates: DateRange = Depends()):
     total_orders = int(df["Invoice"].nunique())
     total_customers = int(df["Customer ID"].nunique())  # ignores missing IDs
     average_order_value = total_revenue / total_orders if total_orders else 0.0
+    total_units_sold = int(df["Quantity"].sum())
 
     return KPIResponse(
         total_revenue=round(total_revenue, 2),
         total_orders=total_orders,
         total_customers=total_customers,
         average_order_value=round(average_order_value, 2),
+        total_units_sold=total_units_sold,
     )

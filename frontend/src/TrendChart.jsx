@@ -1,0 +1,94 @@
+import { useEffect, useState } from 'react'
+import {
+  Bar, BarChart, Brush, CartesianGrid, Line, LineChart,
+  ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from 'recharts'
+
+const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
+const shortMoney = new Intl.NumberFormat('en-GB', {
+  style: 'currency', currency: 'GBP', notation: 'compact',
+})
+const number = new Intl.NumberFormat('en-GB')
+
+function TrendChart({ query }) {
+  const [period, setPeriod] = useState('monthly')
+  const [result, setResult] = useState({ url: null, data: [], error: '' })
+
+  const url = `/api/v1/analytics/revenue-trend?period=${period}&${query}`
+  const loading = result.url !== url
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    fetch(url, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error('Request failed')
+        return response.json()
+      })
+      .then((body) => setResult({ url, data: body.data, error: '' }))
+      .catch((problem) => {
+        if (problem.name === 'AbortError') return
+        setResult({ url, data: [], error: 'Could not load the trend.' })
+      })
+
+    return () => controller.abort()
+  }, [url])
+
+  const { data, error } = result
+  // The dataset stops on 9 December 2011, so that period is incomplete.
+  const lastLabel = data.at(-1)?.period_label
+  const endsPartway =
+    (period === 'monthly' && lastLabel === '2011-12') ||
+    (period === 'weekly' && lastLabel === '2011-12-05')
+
+  return (
+    <section className="chart-section">
+      <h2>Sales trends</h2>
+
+      <label>
+        Group by{' '}
+        <select value={period} onChange={(event) => setPeriod(event.target.value)}>
+          <option value="daily">Day</option>
+          <option value="weekly">Week</option>
+          <option value="monthly">Month</option>
+        </select>
+      </label>
+
+      {loading && <p>Loading…</p>}
+      {!loading && error && <p role="alert">{error}</p>}
+      {!loading && !error && data.length === 0 && <p>No sales in this date range.</p>}
+
+      {!loading && data.length > 0 && (
+        <>
+          <h3>Revenue</h3>
+          <ResponsiveContainer width="100%" height={320}>
+            <LineChart data={data} margin={{ top: 10, right: 20, left: 20 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="period_label" />
+              <YAxis tickFormatter={(value) => shortMoney.format(value)} />
+              <Tooltip formatter={(value) => money.format(value)} />
+              <Line dataKey="total_revenue" name="Revenue" stroke="#8b5cf6"
+                strokeWidth={2} dot={data.length === 1} />
+              <Brush dataKey="period_label" height={24} stroke="#8b5cf6" />
+            </LineChart>
+          </ResponsiveContainer>
+
+          <h3>Orders</h3>
+          <ResponsiveContainer width="100%" height={240}>
+            <BarChart data={data} margin={{ top: 10, right: 20, left: 20 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="period_label" />
+              <YAxis tickFormatter={(value) => number.format(value)} />
+              <Tooltip formatter={(value) => number.format(value)} />
+              <Bar dataKey="total_orders" name="Orders" fill="#14b8a6" />
+            </BarChart>
+          </ResponsiveContainer>
+
+          {endsPartway && <p>Note: the final period is partial. Data ends on 9 December 2011.</p>}
+        </>
+      )}
+    </section>
+  )
+}
+
+export default TrendChart
