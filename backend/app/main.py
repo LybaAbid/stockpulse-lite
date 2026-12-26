@@ -2,14 +2,16 @@
 
 from fastapi import FastAPI
 from pydantic import BaseModel
+from app.dashboard import router as dashboard_router
+from app.revenue import router as revenue_router
 
 app = FastAPI(
     title="StockPulse Lite API",
     description="Business intelligence and sales analytics API for small retailers.",
     version="0.1.0",
 )
-
-
+app.include_router(dashboard_router)
+app.include_router(revenue_router)
 class HealthResponse(BaseModel):
     """Shape of the data returned by the health check."""
 
