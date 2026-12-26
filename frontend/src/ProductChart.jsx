@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
 import {
-  Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer,
+  XAxis, YAxis, Tooltip,
 } from 'recharts'
 
 const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
 const number = new Intl.NumberFormat('en-GB')
+const compact = new Intl.NumberFormat('en-GB', { notation: 'compact' })
 
-// Creates a CSV file in the browser and downloads it.
 function downloadCsv(products, fileName) {
   const columns = ['stock_code', 'description', 'total_revenue', 'total_quantity_sold', 'unique_orders']
   const clean = (value) => {
     let text = String(value)
-    if (/^[=+\-@]/.test(text)) text = `'${text}` // stops Excel treating text as a formula
+    if (/^[=+\-@]/.test(text)) text = `'${text}`
     return `"${text.replaceAll('"', '""')}"`
   }
   const rows = products.map((product) => columns.map((column) => clean(product[column])).join(','))
@@ -44,7 +45,7 @@ function ProductChart({ query }) {
         if (!response.ok) throw new Error('Request failed')
         return response.json()
       })
-      .then((body) => setResult({ url, products: body.products, error: '' }))
+      .then((body) => setResult({ url, products: body.products || [], error: '' }))
       .catch((problem) => {
         if (problem.name === 'AbortError') return
         setResult({ url, products: [], error: 'Could not load the products.' })
@@ -56,10 +57,13 @@ function ProductChart({ query }) {
   const { products, error } = result
   const dataKey = metric === 'revenue' ? 'total_revenue' : 'total_quantity_sold'
   const format = (value) => (metric === 'revenue' ? money : number).format(value)
-  // The stock code keeps products with the same description apart.
-  const data = products.map((product) => ({
+
+  const data = products.map((product, index) => ({
     ...product,
-    label: `${product.stock_code} ${product.description}`,
+    medal: view === 'top' ? ['🥇 ', '🥈 ', '🥉 '][index] ?? '' : '',
+  })).map((product) => ({
+    ...product,
+    label: `${product.medal}${product.stock_code} ${product.description}`,
   }))
 
   return (
@@ -93,18 +97,47 @@ function ProductChart({ query }) {
       {!loading && error && <p role="alert">{error}</p>}
       {!loading && !error && products.length === 0 && <p>No sales in this date range.</p>}
 
-      {!loading && products.length > 0 && (
+      {!loading && !error && products.length > 0 && (
         <>
-          <ResponsiveContainer width="100%" height={data.length * 36 + 40}>
-            <BarChart data={data} layout="vertical" margin={{ right: 30, left: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" tickFormatter={(value) => number.format(value)} />
-              <YAxis type="category" dataKey="label" width={260} interval={0}
+          <p className="highlight">
+            {view === 'top' ? '🏆 Leader: ' : '⚠️ Lowest: '}
+            {products[0].description} with {format(products[0][dataKey])}
+          </p>
+
+          <ResponsiveContainer width="100%" height={data.length * 40 + 40}>
+            <BarChart data={data} layout="vertical" margin={{ right: 60, left: 10 }}>
+              <defs>
+                <linearGradient id="productFill" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor={view === 'top' ? '#6d28d9' : '#ea580c'} />
+                  <stop offset="100%" stopColor={view === 'top' ? '#c084fc' : '#fbbf24'} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+              <XAxis type="number" tickFormatter={(value) => compact.format(value)} />
+              <YAxis
+                type="category"
+                dataKey="label"
+                width={260}
+                interval={0}
                 tick={{ fontSize: 12 }}
-                tickFormatter={(value) => (value.length > 34 ? `${value.slice(0, 33)}…` : value)} />
-              <Tooltip formatter={format} />
-              <Bar dataKey={dataKey} name={metric === 'revenue' ? 'Revenue' : 'Units sold'}
-                fill="#8b5cf6" />
+                tickFormatter={(value) => (value.length > 34 ? `${value.slice(0, 33)}…` : value)}
+              />
+              <Tooltip formatter={format} cursor={{ fill: 'rgba(124, 58, 237, 0.08)' }} />
+              <Bar
+                dataKey={dataKey}
+                name={metric === 'revenue' ? 'Revenue' : 'Units sold'}
+                fill="url(#productFill)"
+                radius={[0, 8, 8, 0]}
+                activeBar={{ fill: '#0d9488' }}
+              >
+                <LabelList
+                  dataKey={dataKey}
+                  position="right"
+                  fontSize={12}
+                  fontWeight={700}
+                  formatter={(value) => compact.format(value)}
+                />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
 

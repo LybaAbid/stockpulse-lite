@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  Bar, BarChart, Brush, CartesianGrid, Line, LineChart,
+  Area, AreaChart, Bar, BarChart, Brush, CartesianGrid,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 
@@ -9,6 +9,7 @@ const shortMoney = new Intl.NumberFormat('en-GB', {
   style: 'currency', currency: 'GBP', notation: 'compact',
 })
 const number = new Intl.NumberFormat('en-GB')
+const PERIOD_NAMES = { daily: 'day', weekly: 'week', monthly: 'month' }
 
 function TrendChart({ query }) {
   const [period, setPeriod] = useState('monthly')
@@ -35,6 +36,11 @@ function TrendChart({ query }) {
   }, [url])
 
   const { data, error } = result
+  // The period with the highest revenue (null when there is no data).
+  const best = data.reduce(
+    (top, point) => (!top || point.total_revenue > top.total_revenue ? point : top),
+    null,
+  )
   // The dataset stops on 9 December 2011, so that period is incomplete.
   const lastLabel = data.at(-1)?.period_label
   const endsPartway =
@@ -60,27 +66,39 @@ function TrendChart({ query }) {
 
       {!loading && data.length > 0 && (
         <>
+          <p className="highlight">
+            🏆 Best {PERIOD_NAMES[period]}: {best.period_label} with {money.format(best.total_revenue)}
+          </p>
+
           <h3>Revenue</h3>
           <ResponsiveContainer width="100%" height={320}>
-            <LineChart data={data} margin={{ top: 10, right: 20, left: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" />
+            <AreaChart data={data} margin={{ top: 10, right: 20, left: 20 }}>
+              <defs>
+                <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#7c3aed" stopOpacity={0.6} />
+                  <stop offset="100%" stopColor="#7c3aed" stopOpacity={0.05} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="period_label" />
               <YAxis tickFormatter={(value) => shortMoney.format(value)} />
               <Tooltip formatter={(value) => money.format(value)} />
-              <Line dataKey="total_revenue" name="Revenue" stroke="#8b5cf6"
-                strokeWidth={2} dot={data.length === 1} />
-              <Brush dataKey="period_label" height={24} stroke="#8b5cf6" />
-            </LineChart>
+              <Area type="monotone" dataKey="total_revenue" name="Revenue" stroke="#6d28d9"
+                strokeWidth={3} fill="url(#revenueFill)" dot={data.length === 1}
+                activeDot={{ r: 7 }} />
+              <Brush dataKey="period_label" height={24} stroke="#7c3aed" />
+            </AreaChart>
           </ResponsiveContainer>
 
           <h3>Orders</h3>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={data} margin={{ top: 10, right: 20, left: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="period_label" />
               <YAxis tickFormatter={(value) => number.format(value)} />
               <Tooltip formatter={(value) => number.format(value)} />
-              <Bar dataKey="total_orders" name="Orders" fill="#14b8a6" />
+              <Bar dataKey="total_orders" name="Orders" fill="#14b8a6"
+                radius={[6, 6, 0, 0]} activeBar={{ fill: '#f59e0b' }} />
             </BarChart>
           </ResponsiveContainer>
 

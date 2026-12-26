@@ -1,29 +1,295 @@
-main {
-  padding: 32px 24px;
+/* One light theme for the whole dashboard. */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:root {
+  color-scheme: light;
+  --bg: #f5f6fa;
+  --card: #ffffff;
+  --text: #4b5563;
+  --text-h: #111827;
+  --border: #e5e7eb;
+  --brand: #6d28d9;
+}
+
+#root {
+  width: 100%;
+  border: 0;
   text-align: left;
+  flex-direction: row;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 220px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 28px 18px;
+  background: #1e1b4b;
+  color: #c7d2fe;
+}
+
+.sidebar strong {
+  display: block;
+  margin-bottom: 28px;
+  color: #ffffff;
+  font-size: 20px;
+}
+
+.sidebar a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sidebar a:hover,
+.sidebar a:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+main {
+  flex: 1;
+  min-width: 0;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px;
 }
 
 main h1 {
   margin: 0 0 4px;
-  font-size: 36px;
+  font-size: 32px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+input[type='date'],
+select,
+button {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text-h);
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--brand);
+  color: var(--brand);
 }
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 16px;
-  margin-top: 24px;
+  margin-top: 20px;
+}
+
+.kpi-card,
+.chart-section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.05);
 }
 
 .kpi-card {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: 16px 12px;
+  border-top: 4px solid var(--brand);
 }
 
 .kpi-card h2 {
   margin: 8px 0 0;
-  font-size: 28px;
+  font-size: 20px;
   font-variant-numeric: tabular-nums;
+}
+
+.chart-section {
+  margin-top: 24px;
+  padding: 24px;
+}
+
+.chart-section h2 {
+  margin: 0 0 14px;
+}
+
+.chart-section h3 {
+  margin: 20px 0 6px;
+  color: var(--text-h);
+}
+
+.chart-section p {
+  margin-top: 12px;
+}
+
+table {
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 14px;
+}
+
+th,
+td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+th {
+  color: var(--text-h);
+}
+
+th:nth-child(n + 3),
+td:nth-child(n + 3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#overview,
+#trends,
+#products,
+#countries {
+  scroll-margin-top: 16px;
+}
+
+/* Phones and narrow windows: the sidebar moves to the top. */
+@media (max-width: 800px) {
+  #root {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 16px;
+  }
+
+  .sidebar strong {
+    margin-bottom: 8px;
+  }
+
+  .sidebar a {
+    display: inline-block;
+  }
+
+  main {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 16px;
+  }
+}
+
+/* ---------- Font ---------- */
+:root {
+  --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+/* ---------- Heading banner ---------- */
+#overview {
+  padding: 28px 32px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #312e81, #7c3aed 60%, #0d9488);
+  color: #ede9fe;
+  box-shadow: 0 10px 24px rgba(76, 29, 149, 0.25);
+}
+
+main #overview h1 {
+  margin: 0 0 6px;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: #ffffff;
+}
+
+/* ---------- Interactive KPI cards ---------- */
+.kpi-card {
+  transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.kpi-card:hover,
+.kpi-card:focus-visible {
+  transform: translateY(-6px);
+  background: #f5f3ff;
+  box-shadow: 0 14px 28px rgba(109, 40, 217, 0.22);
+}
+
+.kpi-card h2 {
+  font-weight: 800;
+}
+
+.kpi-card:hover h2,
+.kpi-card:focus-visible h2 {
+  color: var(--brand);
+}
+
+.kpi-card .hint {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.kpi-card:hover .hint,
+.kpi-card:focus-visible .hint {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card {
+    transition: none;
+  }
+}
+
+/* ---------- Bolder, darker text ---------- */
+:root {
+  --text: #374151;
+}
+
+main {
+  font-weight: 500;
+}
+
+th,
+label,
+.chart-section h2,
+.chart-section h3 {
+  font-weight: 700;
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: #1f2937;
+  font-weight: 600;
+}
+
+.recharts-default-tooltip {
+  border: 0 !important;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.18);
+  font-weight: 700;
+}
+
+/* ---------- Highlight badge above a chart ---------- */
+.highlight {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #4c1d95;
+  font-weight: 700;
 }

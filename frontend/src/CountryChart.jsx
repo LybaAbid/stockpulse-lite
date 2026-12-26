@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import {
-  Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer,
+  XAxis, YAxis, Tooltip,
 } from 'recharts'
 
 const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
 const number = new Intl.NumberFormat('en-GB')
+const compact = new Intl.NumberFormat('en-GB', { notation: 'compact' })
 
 const METRICS = {
   revenue: { key: 'total_revenue', label: 'Revenue', format: money },
@@ -28,7 +30,7 @@ function CountryChart({ query }) {
         if (!response.ok) throw new Error('Request failed')
         return response.json()
       })
-      .then((body) => setResult({ url, countries: body.countries, error: '' }))
+      .then((body) => setResult({ url, countries: body.countries || [], error: '' }))
       .catch((problem) => {
         if (problem.name === 'AbortError') return
         setResult({ url, countries: [], error: 'Could not load the countries.' })
@@ -39,6 +41,7 @@ function CountryChart({ query }) {
 
   const { countries, error } = result
   const { key, label, format } = METRICS[metric]
+
   const uk = countries.find((item) => item.country === 'United Kingdom')
   const shown = countries
     .filter((item) => item.country !== 'Unspecified')
@@ -58,8 +61,11 @@ function CountryChart({ query }) {
         </select>
       </label>{' '}
       <label>
-        <input type="checkbox" checked={hideUk}
-          onChange={(event) => setHideUk(event.target.checked)} />
+        <input
+          type="checkbox"
+          checked={hideUk}
+          onChange={(event) => setHideUk(event.target.checked)}
+        />
         {' '}Hide United Kingdom
       </label>
 
@@ -68,18 +74,53 @@ function CountryChart({ query }) {
       {!loading && !error && shown.length === 0 && <p>No countries to show for these choices.</p>}
 
       {!loading && uk && (
-        <p>The United Kingdom provides {uk.revenue_contribution_pct.toFixed(2)}% of revenue in this period.</p>
+        <p>
+          The United Kingdom provides {uk.revenue_contribution_pct.toFixed(2)}% of revenue in this period.
+        </p>
       )}
 
-      {!loading && shown.length > 0 && (
+      {!loading && !error && shown.length > 0 && (
         <>
-          <ResponsiveContainer width="100%" height={shown.length * 36 + 40}>
-            <BarChart data={shown} layout="vertical" margin={{ right: 30, left: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" tickFormatter={(value) => number.format(value)} />
-              <YAxis type="category" dataKey="country" width={150} interval={0} tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(value) => format.format(value)} />
-              <Bar dataKey={key} name={label} fill="#14b8a6" />
+          <p className="highlight">
+            🌍 Leading: {shown[0].country} with {format.format(shown[0][key])}
+          </p>
+
+          <ResponsiveContainer width="100%" height={shown.length * 40 + 40}>
+            <BarChart data={shown} layout="vertical" margin={{ right: 60, left: 10 }}>
+              <defs>
+                <linearGradient id="countryFill" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#0f766e" />
+                  <stop offset="100%" stopColor="#5eead4" />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+              <XAxis type="number" tickFormatter={(value) => compact.format(value)} />
+              <YAxis
+                type="category"
+                dataKey="country"
+                width={150}
+                interval={0}
+                tick={{ fontSize: 12 }}
+              />
+              <Tooltip
+                formatter={(value) => format.format(value)}
+                cursor={{ fill: 'rgba(13, 148, 136, 0.08)' }}
+              />
+              <Bar
+                dataKey={key}
+                name={label}
+                fill="url(#countryFill)"
+                radius={[0, 8, 8, 0]}
+                activeBar={{ fill: '#f59e0b' }}
+              >
+                <LabelList
+                  dataKey={key}
+                  position="right"
+                  fontSize={12}
+                  fontWeight={700}
+                  formatter={(value) => compact.format(value)}
+                />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
 

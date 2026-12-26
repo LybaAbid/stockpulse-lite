@@ -52,52 +52,75 @@ function App() {
     setEndDate('')
   }
 
-  const cards = kpis
+    const cards = kpis
     ? [
-        { label: 'Total revenue', value: money.format(kpis.total_revenue) },
-        { label: 'Orders', value: number.format(kpis.total_orders) },
-        { label: 'Units sold', value: number.format(kpis.total_units_sold) },
-        { label: 'Average order value', value: money.format(kpis.average_order_value) },
-        { label: 'Identified customers', value: number.format(kpis.total_customers) },
+        { label: 'Total revenue', value: money.format(kpis.total_revenue),
+          hint: 'Quantity × price across cleaned sales' },
+        { label: 'Orders', value: number.format(kpis.total_orders),
+          hint: 'Unique invoice numbers' },
+        { label: 'Units sold', value: number.format(kpis.total_units_sold),
+          hint: 'Total quantity of items sold' },
+        { label: 'Average order value', value: money.format(kpis.average_order_value),
+          hint: 'Revenue divided by orders' },
+        { label: 'Identified customers', value: number.format(kpis.total_customers),
+          hint: 'Unique customer IDs; sales without one are not counted' },
       ]
     : []
 
   return (
-    <main>
-      <h1>StockPulse Lite</h1>
-      <p>Sales overview</p>
+    <>
+      <nav className="sidebar">
+        <strong>StockPulse Lite</strong>
+        <a href="#overview">Overview</a>
+        <a href="#trends">Sales trends</a>
+        <a href="#products">Products</a>
+        <a href="#countries">Countries</a>
+      </nav>
 
-      <div>
-        <label>
-          From{' '}
-          <input type="date" min={FIRST_DATE} max={LAST_DATE} value={startDate}
-            onChange={(event) => setStartDate(event.target.value)} />
-        </label>{' '}
-        <label>
-          To{' '}
-          <input type="date" min={FIRST_DATE} max={LAST_DATE} value={endDate}
-            onChange={(event) => setEndDate(event.target.value)} />
-        </label>{' '}
-        <button type="button" onClick={resetDates}>All dates</button>
-      </div>
+      <main>
+        <header id="overview">
+          <h1>Sales overview</h1>
+          <p>Online retail sales, December 2009 to 9 December 2011</p>
+        </header>
 
-      {wrongOrder && <p role="alert">The start date must not be after the end date.</p>}
-      {loading && <p>Loading…</p>}
-      {!wrongOrder && !loading && error && <p role="alert">{error}</p>}
-      {!wrongOrder && !loading && kpis?.total_orders === 0 && <p>No sales in this date range.</p>}
+        <div className="filters">
+          <label>
+            From{' '}
+            <input type="date" min={FIRST_DATE} max={LAST_DATE} value={startDate}
+              onChange={(event) => setStartDate(event.target.value)} />
+          </label>
+          <label>
+            To{' '}
+            <input type="date" min={FIRST_DATE} max={LAST_DATE} value={endDate}
+              onChange={(event) => setEndDate(event.target.value)} />
+          </label>
+          <button type="button" onClick={resetDates}>All dates</button>
+        </div>
 
-      <div className="kpi-grid" style={{ opacity: loading || wrongOrder ? 0.4 : 1 }}>
-        {cards.map((card) => (
-          <div className="kpi-card" key={card.label}>
-            <p>{card.label}</p>
-            <h2>{card.value}</h2>
-          </div>
-        ))}
-      </div>
-      {!wrongOrder && <TrendChart query={query} />}
-      {!wrongOrder && <ProductChart query={query} />}
-      {!wrongOrder && <CountryChart query={query} />}
-    </main>
+        {wrongOrder && <p role="alert">The start date must not be after the end date.</p>}
+        {loading && <p>Loading…</p>}
+        {!wrongOrder && !loading && error && <p role="alert">{error}</p>}
+        {!wrongOrder && !loading && kpis?.total_orders === 0 && <p>No sales in this date range.</p>}
+
+        <div className="kpi-grid" style={{ opacity: loading || wrongOrder ? 0.4 : 1 }}>
+          {cards.map((card) => (
+                        <div className="kpi-card" key={card.label} tabIndex={0}>
+              <p>{card.label}</p>
+              <h2>{card.value}</h2>
+              <p className="hint">{card.hint}</p>
+            </div>
+          ))}
+        </div>
+
+        {!wrongOrder && (
+          <>
+            <div id="trends"><TrendChart query={query} /></div>
+            <div id="products"><ProductChart query={query} /></div>
+            <div id="countries"><CountryChart query={query} /></div>
+          </>
+        )}
+      </main>
+    </>
   )
 }
 
