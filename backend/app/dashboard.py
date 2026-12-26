@@ -2,10 +2,11 @@
 
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.data_loader import DataLoadError, load_sales_data
+from app.filters import DateRange
 
 logger = logging.getLogger(__name__)
 
@@ -22,10 +23,10 @@ class KPIResponse(BaseModel):
 
 
 @router.get("/kpis", response_model=KPIResponse)
-def get_kpis():
-    """Return headline KPIs for the whole cleaned dataset."""
+def get_kpis(dates: DateRange = Depends()):
+    """Return headline KPIs, optionally for a date range."""
     try:
-        df = load_sales_data()
+        df = dates.apply(load_sales_data())
     except DataLoadError as error:
         # Keep the details (such as file paths) in the server log only.
         logger.error("Could not load sales data: %s", error)

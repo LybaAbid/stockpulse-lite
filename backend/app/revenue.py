@@ -3,10 +3,11 @@
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.data_loader import DataLoadError, load_sales_data
+from app.filters import DateRange
 
 logger = logging.getLogger(__name__)
 
@@ -37,10 +38,13 @@ class RevenueTrendResponse(BaseModel):
 
 
 @router.get("/revenue-trend", response_model=RevenueTrendResponse)
-def get_revenue_trend(period: Literal["daily", "weekly", "monthly"] = "monthly"):
+def get_revenue_trend(
+    period: Literal["daily", "weekly", "monthly"] = "monthly",
+    dates: DateRange = Depends(),
+):
     """Return revenue, orders and customers for each period that had sales."""
     try:
-        df = load_sales_data()
+        df = dates.apply(load_sales_data())
     except DataLoadError as error:
         logger.error("Could not load sales data: %s", error)
         raise HTTPException(status_code=503, detail="Sales data is currently unavailable.")

@@ -4,10 +4,11 @@ import logging
 from typing import Literal
 
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from app.data_loader import DataLoadError, load_sales_data
+from app.filters import DateRange
 
 logger = logging.getLogger(__name__)
 
@@ -110,9 +111,9 @@ def country_list(table: pd.DataFrame, sort_by: str, order: str, limit: int) -> C
 
 
 @router.get("/countries/summary", response_model=CountrySummaryResponse)
-def get_country_summary():
+def get_country_summary(dates: DateRange = Depends()):
     """Return headline country figures."""
-    df = get_sales()
+    df = dates.apply(get_sales())
     table = build_country_table(df)
     known = table[table["country"] != UNKNOWN]
     top_revenue = rank_countries(known, "revenue", "desc", 1)
@@ -133,9 +134,11 @@ def get_country_summary():
 def get_top_countries(
     sort_by: Literal["revenue", "orders", "quantity"] = "revenue",
     limit: int = Query(10, ge=1, le=100),
+    dates: DateRange = Depends(),
 ):
     """Return the leading countries."""
-    return country_list(build_country_table(get_sales()), sort_by, "desc", limit)
+    table = build_country_table(dates.apply(get_sales()))
+    return country_list(table, sort_by, "desc", limit)
 
 
 @router.get("/countries/performance", response_model=CountryListResponse)
@@ -143,16 +146,19 @@ def get_country_performance(
     sort_by: Literal["revenue", "orders", "quantity", "customers", "average_order_value"] = "revenue",
     order: Literal["asc", "desc"] = "desc",
     limit: int = Query(100, ge=1, le=100),
+    dates: DateRange = Depends(),
 ):
     """Compare countries on all measures."""
-    return country_list(build_country_table(get_sales()), sort_by, order, limit)
+    table = build_country_table(dates.apply(get_sales()))
+    return country_list(table, sort_by, order, limit)
 
 
 @router.get("/countries/low-performers", response_model=CountryListResponse)
 def get_low_performing_countries(
     sort_by: Literal["revenue", "orders", "quantity"] = "revenue",
     limit: int = Query(10, ge=1, le=100),
+    dates: DateRange = Depends(),
 ):
     """Return the lowest-selling countries, leaving out the unknown label."""
-    table = build_country_table(get_sales())
+    table = build_country_table(dates.apply(get_sales()))
     return country_list(table[table["country"] != UNKNOWN], sort_by, "asc", limit)

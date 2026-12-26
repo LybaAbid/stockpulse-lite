@@ -4,10 +4,11 @@ import logging
 from typing import Literal, Optional
 
 import pandas as pd
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from app.data_loader import DataLoadError, load_sales_data
+from app.filters import DateRange
 
 logger = logging.getLogger(__name__)
 
@@ -54,10 +55,10 @@ class ProductSummaryResponse(BaseModel):
     highest_quantity_product: Optional[ProductStats]
 
 
-def build_product_table() -> pd.DataFrame:
+def build_product_table(dates: DateRange) -> pd.DataFrame:
     """Return one row of sales figures per StockCode."""
     try:
-        df = load_sales_data()
+        df = dates.apply(load_sales_data())
     except DataLoadError as error:
         logger.error("Could not load sales data: %s", error)
         raise HTTPException(
@@ -113,10 +114,11 @@ def rank_products(
 def product_list(
     sort_by: str,
     order: str,
-    limit: int
+    limit: int,
+    dates: DateRange,
 ) -> ProductListResponse:
     """Build the response shared by the list endpoints."""
-    table = build_product_table()
+    table = build_product_table(dates)
 
     return ProductListResponse(
         sort_by=sort_by,
@@ -130,15 +132,16 @@ def product_list(
 def get_top_products(
     sort_by: Literal["revenue", "quantity"] = "revenue",
     limit: int = Query(10, ge=1, le=100),
+    dates: DateRange = Depends(),
 ):
     """Return the best-selling products."""
-    return product_list(sort_by, "desc", limit)
+    return product_list(sort_by, "desc", limit, dates)
 
 
 @router.get("/products/summary", response_model=ProductSummaryResponse)
-def get_product_summary():
+def get_product_summary(dates: DateRange = Depends()):
     """Return headline product figures."""
-    table = build_product_table()
+    table = build_product_table(dates)
 
     count = len(table)
     units = int(table["total_quantity_sold"].sum())
@@ -163,15 +166,17 @@ def get_product_performance(
     sort_by: Literal["revenue", "quantity", "orders", "average_price"] = "revenue",
     order: Literal["asc", "desc"] = "desc",
     limit: int = Query(50, ge=1, le=500),
+    dates: DateRange = Depends(),
 ):
     """Compare products on several measures."""
-    return product_list(sort_by, order, limit)
+    return product_list(sort_by, order, limit, dates)
 
 
 @router.get("/products/low-performers", response_model=ProductListResponse)
 def get_low_performers(
     metric: Literal["revenue", "quantity"] = "revenue",
     limit: int = Query(10, ge=1, le=100),
+    dates: DateRange = Depends(),
 ):
     """Return the lowest-selling products among those with at least one sale."""
-    return product_list(metric, "asc", limit)
+    return product_list(metric, "asc", limit, dates)
