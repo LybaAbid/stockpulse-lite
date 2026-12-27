@@ -6,6 +6,7 @@ import CountryChart from './CountryChart.jsx'
 import CustomerSection from './CustomerSection.jsx'
 import DataExplorer from './DataExplorer.jsx'
 import RevenueEstimate from './RevenueEstimate.jsx'
+import AssistantChat from './AssistantChat.jsx'
 
 // The dataset's prices are in pounds sterling.
 const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
@@ -84,6 +85,7 @@ function App() {
       </nav>
 
       <main>
+        <AssistantChat />
         <header id="overview">
           <h1>Sales overview</h1>
           <p>Online retail sales, December 2009 to 9 December 2011</p>
