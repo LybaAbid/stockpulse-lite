@@ -4,6 +4,7 @@ import TrendChart from './TrendChart.jsx'
 import ProductChart from './ProductChart.jsx'
 import CountryChart from './CountryChart.jsx'
 import CustomerSection from './CustomerSection.jsx'
+import DataExplorer from './DataExplorer.jsx'
 
 // The dataset's prices are in pounds sterling.
 const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
@@ -70,13 +71,14 @@ function App() {
 
   return (
     <>
-      <nav className="sidebar">
+        <nav className="sidebar">
         <strong>StockPulse Lite</strong>
         <a href="#overview">Overview</a>
         <a href="#trends">Sales trends</a>
         <a href="#products">Products</a>
         <a href="#countries">Countries</a>
         <a href="#customers">Customers</a>
+        <a href="#explorer">Data explorer</a>
       </nav>
 
       <main>
@@ -120,6 +122,7 @@ function App() {
             <div id="products"><ProductChart query={query} /></div>
             <div id="countries"><CountryChart query={query} /></div>
             <div id="customers"><CustomerSection query={query} /></div>
+            <div id="explorer"><DataExplorer query={query} /></div>
           </>
         )}
       </main>
