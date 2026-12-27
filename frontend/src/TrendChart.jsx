@@ -3,6 +3,7 @@ import {
   Area, AreaChart, Bar, BarChart, Brush, CartesianGrid,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
+import StatTiles from './StatTiles.jsx'
 
 const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
 const shortMoney = new Intl.NumberFormat('en-GB', {
@@ -36,11 +37,15 @@ function TrendChart({ query }) {
   }, [url])
 
   const { data, error } = result
-  // The period with the highest revenue (null when there is no data).
   const best = data.reduce(
     (top, point) => (!top || point.total_revenue > top.total_revenue ? point : top),
     null,
   )
+  const worst = data.reduce(
+    (low, point) => (!low || point.total_revenue < low.total_revenue ? point : low),
+    null,
+  )
+  const average = data.reduce((sum, point) => sum + point.total_revenue, 0) / data.length
   // The dataset stops on 9 December 2011, so that period is incomplete.
   const lastLabel = data.at(-1)?.period_label
   const endsPartway =
@@ -66,9 +71,14 @@ function TrendChart({ query }) {
 
       {!loading && data.length > 0 && (
         <>
-          <p className="highlight">
-            🏆 Best {PERIOD_NAMES[period]}: {best.period_label} with {money.format(best.total_revenue)}
-          </p>
+          <StatTiles tiles={[
+            { icon: '🏆', color: '#7c3aed', label: `Best ${PERIOD_NAMES[period]}`,
+              value: money.format(best.total_revenue), note: best.period_label },
+            { icon: '📉', color: '#ea580c', label: `Lowest ${PERIOD_NAMES[period]}`,
+              value: money.format(worst.total_revenue), note: `${worst.period_label} (may be partial)` },
+            { icon: '📊', color: '#0d9488', label: `Average per ${PERIOD_NAMES[period]}`,
+              value: money.format(average), note: `Across ${data.length} with sales` },
+          ]} />
 
           <h3>Revenue</h3>
           <ResponsiveContainer width="100%" height={320}>

@@ -3,6 +3,7 @@ import './App.css'
 import TrendChart from './TrendChart.jsx'
 import ProductChart from './ProductChart.jsx'
 import CountryChart from './CountryChart.jsx'
+import CustomerSection from './CustomerSection.jsx'
 
 // The dataset's prices are in pounds sterling.
 const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
@@ -52,7 +53,7 @@ function App() {
     setEndDate('')
   }
 
-    const cards = kpis
+  const cards = kpis
     ? [
         { label: 'Total revenue', value: money.format(kpis.total_revenue),
           hint: 'Quantity × price across cleaned sales' },
@@ -75,6 +76,7 @@ function App() {
         <a href="#trends">Sales trends</a>
         <a href="#products">Products</a>
         <a href="#countries">Countries</a>
+        <a href="#customers">Customers</a>
       </nav>
 
       <main>
@@ -104,7 +106,7 @@ function App() {
 
         <div className="kpi-grid" style={{ opacity: loading || wrongOrder ? 0.4 : 1 }}>
           {cards.map((card) => (
-                        <div className="kpi-card" key={card.label} tabIndex={0}>
+            <div className="kpi-card" key={card.label} tabIndex={0}>
               <p>{card.label}</p>
               <h2>{card.value}</h2>
               <p className="hint">{card.hint}</p>
@@ -117,6 +119,7 @@ function App() {
             <div id="trends"><TrendChart query={query} /></div>
             <div id="products"><ProductChart query={query} /></div>
             <div id="countries"><CountryChart query={query} /></div>
+            <div id="customers"><CustomerSection query={query} /></div>
           </>
         )}
       </main>

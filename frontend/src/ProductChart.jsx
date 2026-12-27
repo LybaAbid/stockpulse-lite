@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
 import {
-  Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer,
-  XAxis, YAxis, Tooltip,
+  Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
+import StatTiles from './StatTiles.jsx'
 
 const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
 const number = new Intl.NumberFormat('en-GB')
 const compact = new Intl.NumberFormat('en-GB', { notation: 'compact' })
 
+// Creates a CSV file in the browser and downloads it.
 function downloadCsv(products, fileName) {
   const columns = ['stock_code', 'description', 'total_revenue', 'total_quantity_sold', 'unique_orders']
   const clean = (value) => {
     let text = String(value)
-    if (/^[=+\-@]/.test(text)) text = `'${text}`
+    if (/^[=+\-@]/.test(text)) text = `'${text}` // stops Excel treating text as a formula
     return `"${text.replaceAll('"', '""')}"`
   }
   const rows = products.map((product) => columns.map((column) => clean(product[column])).join(','))
@@ -45,7 +46,7 @@ function ProductChart({ query }) {
         if (!response.ok) throw new Error('Request failed')
         return response.json()
       })
-      .then((body) => setResult({ url, products: body.products || [], error: '' }))
+      .then((body) => setResult({ url, products: body.products, error: '' }))
       .catch((problem) => {
         if (problem.name === 'AbortError') return
         setResult({ url, products: [], error: 'Could not load the products.' })
@@ -57,14 +58,10 @@ function ProductChart({ query }) {
   const { products, error } = result
   const dataKey = metric === 'revenue' ? 'total_revenue' : 'total_quantity_sold'
   const format = (value) => (metric === 'revenue' ? money : number).format(value)
-
-  const data = products.map((product, index) => ({
-    ...product,
-    medal: view === 'top' ? ['🥇 ', '🥈 ', '🥉 '][index] ?? '' : '',
-  })).map((product) => ({
-    ...product,
-    label: `${product.medal}${product.stock_code} ${product.description}`,
-  }))
+  const data = products.map((product, index) => {
+    const medal = view === 'top' ? ['🥇 ', '🥈 ', '🥉 '][index] ?? '' : ''
+    return { ...product, label: `${medal}${product.stock_code} ${product.description}` }
+  })
 
   return (
     <section className="chart-section">
@@ -97,12 +94,19 @@ function ProductChart({ query }) {
       {!loading && error && <p role="alert">{error}</p>}
       {!loading && !error && products.length === 0 && <p>No sales in this date range.</p>}
 
-      {!loading && !error && products.length > 0 && (
+      {!loading && products.length > 0 && (
         <>
-          <p className="highlight">
-            {view === 'top' ? '🏆 Leader: ' : '⚠️ Lowest: '}
-            {products[0].description} with {format(products[0][dataKey])}
-          </p>
+          <StatTiles tiles={[
+            { icon: view === 'top' ? '🏆' : '⚠️', color: view === 'top' ? '#7c3aed' : '#ea580c',
+              label: view === 'top' ? 'Leader' : 'Lowest',
+              value: format(products[0][dataKey]), note: products[0].description },
+            { icon: '🥧', color: '#2563eb', label: 'Share of revenue',
+              value: `${products.reduce((sum, p) => sum + p.revenue_contribution_pct, 0).toFixed(2)}%`,
+              note: `From these ${products.length} products` },
+            { icon: '📦', color: '#0d9488', label: 'Units sold',
+              value: number.format(products.reduce((sum, p) => sum + p.total_quantity_sold, 0)),
+              note: `From these ${products.length} products` },
+          ]} />
 
           <ResponsiveContainer width="100%" height={data.length * 40 + 40}>
             <BarChart data={data} layout="vertical" margin={{ right: 60, left: 10 }}>
@@ -114,29 +118,14 @@ function ProductChart({ query }) {
               </defs>
               <CartesianGrid strokeDasharray="3 3" horizontal={false} />
               <XAxis type="number" tickFormatter={(value) => compact.format(value)} />
-              <YAxis
-                type="category"
-                dataKey="label"
-                width={260}
-                interval={0}
+              <YAxis type="category" dataKey="label" width={260} interval={0}
                 tick={{ fontSize: 12 }}
-                tickFormatter={(value) => (value.length > 34 ? `${value.slice(0, 33)}…` : value)}
-              />
+                tickFormatter={(value) => (value.length > 34 ? `${value.slice(0, 33)}…` : value)} />
               <Tooltip formatter={format} cursor={{ fill: 'rgba(124, 58, 237, 0.08)' }} />
-              <Bar
-                dataKey={dataKey}
-                name={metric === 'revenue' ? 'Revenue' : 'Units sold'}
-                fill="url(#productFill)"
-                radius={[0, 8, 8, 0]}
-                activeBar={{ fill: '#0d9488' }}
-              >
-                <LabelList
-                  dataKey={dataKey}
-                  position="right"
-                  fontSize={12}
-                  fontWeight={700}
-                  formatter={(value) => compact.format(value)}
-                />
+              <Bar dataKey={dataKey} name={metric === 'revenue' ? 'Revenue' : 'Units sold'}
+                fill="url(#productFill)" radius={[0, 8, 8, 0]} activeBar={{ fill: '#0d9488' }}>
+                <LabelList dataKey={dataKey} position="right" fontSize={12} fontWeight={700}
+                  formatter={(value) => compact.format(value)} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -144,9 +133,7 @@ function ProductChart({ query }) {
           <div style={{ overflowX: 'auto' }}>
             <table width="100%">
               <thead>
-                <tr>
-                  <th>Code</th><th>Product</th><th>Revenue</th><th>Units</th><th>Orders</th>
-                </tr>
+                <tr><th>Code</th><th>Product</th><th>Revenue</th><th>Units</th><th>Orders</th></tr>
               </thead>
               <tbody>
                 {products.map((product) => (
