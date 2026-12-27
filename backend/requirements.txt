@@ -7,3 +7,5 @@ langchain-community
 langchain-text-splitters
 faiss-cpu
 fastembed>=0.7,<0.10
+scikit-learn==1.9.0
+joblib
