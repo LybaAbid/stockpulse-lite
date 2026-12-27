@@ -5,6 +5,7 @@ import ProductChart from './ProductChart.jsx'
 import CountryChart from './CountryChart.jsx'
 import CustomerSection from './CustomerSection.jsx'
 import DataExplorer from './DataExplorer.jsx'
+import RevenueEstimate from './RevenueEstimate.jsx'
 
 // The dataset's prices are in pounds sterling.
 const money = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' })
@@ -79,6 +80,7 @@ function App() {
         <a href="#countries">Countries</a>
         <a href="#customers">Customers</a>
         <a href="#explorer">Data explorer</a>
+        <a href="#estimate">Revenue estimate</a>
       </nav>
 
       <main>
@@ -123,6 +125,7 @@ function App() {
             <div id="countries"><CountryChart query={query} /></div>
             <div id="customers"><CustomerSection query={query} /></div>
             <div id="explorer"><DataExplorer query={query} /></div>
+            <div id="estimate"><RevenueEstimate /></div>
           </>
         )}
       </main>

@@ -2,11 +2,13 @@
 
 from fastapi import FastAPI
 from pydantic import BaseModel
-from app.dashboard import router as dashboard_router
-from app.revenue import router as revenue_router
-from app.products import router as products_router
+
 from app.countries import router as countries_router
 from app.customers import router as customers_router
+from app.dashboard import router as dashboard_router
+from app.estimate import router as estimate_router
+from app.products import router as products_router
+from app.revenue import router as revenue_router
 from app.transactions import router as transactions_router
 
 app = FastAPI(
@@ -20,6 +22,8 @@ app.include_router(products_router)
 app.include_router(countries_router)
 app.include_router(customers_router)
 app.include_router(transactions_router)
+app.include_router(estimate_router)
+
 
 class HealthResponse(BaseModel):
     """Shape of the data returned by the health check."""
