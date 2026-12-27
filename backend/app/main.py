@@ -13,6 +13,7 @@ from app.predict import router as predict_router
 from app.products import router as products_router
 from app.revenue import router as revenue_router
 from app.transactions import router as transactions_router
+from app.report import router as report_router
 
 app = FastAPI(
     title="StockPulse Lite API",
@@ -27,6 +28,7 @@ app.include_router(customers_router)
 app.include_router(transactions_router)
 app.include_router(estimate_router)
 app.include_router(predict_router)
+app.include_router(report_router)
 
 # The assistant downloads a model when it loads. If that fails, keep the dashboard running.
 try:

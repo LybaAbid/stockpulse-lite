@@ -563,3 +563,49 @@ select[aria-label='Product'] {
   background: transparent;
   color: #ffffff;
 }
+
+/* ---------- Report ---------- */
+#report { scroll-margin-top: 16px; }
+
+.findings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.finding {
+  padding: 18px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.finding:hover {
+  transform: translateY(-4px);
+  border-color: var(--brand);
+}
+
+.chart-section .finding h3 { margin: 10px 0 0; font-size: 16px; }
+
+.finding-number {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #ffffff;
+  font-weight: 800;
+  line-height: 30px;
+  text-align: center;
+}
+
+.download {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+}
