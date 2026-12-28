@@ -7,6 +7,7 @@ import requests
 from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings.fastembed import FastEmbedEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from app.data_loader import load_sales_data
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -17,8 +18,7 @@ splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
 chunks = splitter.create_documents(texts, metadatas=sources)
 db = FAISS.from_documents(chunks, FastEmbedEmbeddings())
 
-sales = pd.read_csv(ROOT / "data" / "clean_sales.csv.gz", parse_dates=["InvoiceDate"],
-                    dtype={"Invoice": str, "StockCode": str})
+sales = load_sales_data()
 LATEST = sales["InvoiceDate"].max()
 
 

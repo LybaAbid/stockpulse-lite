@@ -6,7 +6,14 @@ from pathlib import Path
 import pandas as pd
 
 # This file is in backend/app/, so parents[2] is the project root.
-DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "clean_sales.csv"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+# Use the plain CSV if it is there, otherwise the compressed copy kept in Git.
+DATA_PATH = DATA_DIR / "clean_sales.csv"
+if not DATA_PATH.is_file():
+    DATA_PATH = DATA_DIR / "clean_sales.csv.gz"
+
+# Text that repeats on many rows.
+TEXT_COLUMNS = ["Invoice", "StockCode", "Description", "Country"]
 
 EXPECTED_COLUMNS = [
     "Invoice",
@@ -34,8 +41,8 @@ def _read_sales_csv() -> pd.DataFrame:
     try:
         df = pd.read_csv(
             DATA_PATH,
-            # Invoice and StockCode are labels, not numbers to calculate with.
-            dtype={"Invoice": "str", "StockCode": "str"},
+            # Read each different text once instead of once per row.
+            dtype={name: "category" for name in TEXT_COLUMNS},
             parse_dates=["InvoiceDate"],
         )
     except (OSError, ValueError) as error:
@@ -51,6 +58,10 @@ def _read_sales_csv() -> pd.DataFrame:
     # Pandas leaves the column as text if any date cannot be understood.
     if not pd.api.types.is_datetime64_any_dtype(df["InvoiceDate"]):
         raise DataLoadError("InvoiceDate contains values that are not valid dates.")
+
+    # Back to ordinary text. Rows with the same value now share one string in memory.
+    for name in TEXT_COLUMNS:
+        df[name] = df[name].cat.rename_categories(str).astype("str")
 
     return df
 

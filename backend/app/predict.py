@@ -4,18 +4,20 @@ from pathlib import Path
 import joblib
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
+from app.data_loader import load_sales_data
 
 router = APIRouter(tags=["Prediction"])
 ROOT = Path(__file__).resolve().parents[2]
 
 # Load the saved model and total the sales for each product and month
 model = joblib.load(ROOT / "revenue_model.joblib")
-sales = pd.read_csv(ROOT / "data" / "clean_sales.csv.gz",
-                    usecols=["StockCode", "InvoiceDate", "Revenue"],
-                    dtype={"StockCode": str})
-sales["Month"] = sales["InvoiceDate"].str[:7]
-monthly = sales.groupby(["StockCode", "Month"])["Revenue"].sum()
 
+sales = load_sales_data()
+month_of_sale = sales["InvoiceDate"].dt.to_period("M")
+monthly = sales.groupby(["StockCode", month_of_sale])["Revenue"].sum()
+# Label the months as text, such as "2011-11", for the lookup below.
+monthly.index = monthly.index.set_levels(monthly.index.levels[1].astype(str), level=1)
+del sales, month_of_sale
 
 @router.get("/predict")
 def predict(stock_code: str,
