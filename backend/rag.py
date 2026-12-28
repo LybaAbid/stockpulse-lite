@@ -1,22 +1,59 @@
 import calendar
 import os
 import re
+from functools import lru_cache
 from pathlib import Path
 import pandas as pd
 import requests
 from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings.fastembed import FastEmbedEmbeddings
+from langchain_core.embeddings import Embeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+
 from app.data_loader import load_sales_data
 
 ROOT = Path(__file__).resolve().parent.parent
 
-files = list((ROOT / "knowledge").glob("*.md"))
-texts = [f.read_text(encoding="utf-8") for f in files]
-sources = [{"source": f.name} for f in files]
-splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-chunks = splitter.create_documents(texts, metadatas=sources)
-db = FAISS.from_documents(chunks, FastEmbedEmbeddings())
+GEMINI_MODEL = "models/gemini-embedding-001"
+GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/{GEMINI_MODEL}:batchEmbedContents"
+
+
+class GeminiEmbeddings(Embeddings):
+    """Turn text into embeddings with Google's service, so no model is loaded here."""
+
+    def _embed(self, texts, task_type):
+        vectors = []
+        for start in range(0, len(texts), 100):  # at most 100 texts per request
+            reply = requests.post(
+                GEMINI_URL,
+                headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+                json={"requests": [
+                    {"model": GEMINI_MODEL, "taskType": task_type,
+                     "content": {"parts": [{"text": text}]}}
+                    for text in texts[start:start + 100]
+                ]},
+                timeout=60,
+            )
+            reply.raise_for_status()
+            vectors += [item["values"] for item in reply.json()["embeddings"]]
+        return vectors
+
+    def embed_documents(self, texts):
+        return self._embed(texts, "RETRIEVAL_DOCUMENT")
+
+    def embed_query(self, text):
+        return self._embed([text], "RETRIEVAL_QUERY")[0]
+
+
+@lru_cache(maxsize=1)
+def get_db():
+    """Build the FAISS index on the first document question, then reuse it."""
+    files = list((ROOT / "knowledge").glob("*.md"))
+    texts = [f.read_text(encoding="utf-8") for f in files]
+    sources = [{"source": f.name} for f in files]
+    splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+    chunks = splitter.create_documents(texts, metadatas=sources)
+    return FAISS.from_documents(chunks, GeminiEmbeddings())
+
 
 sales = load_sales_data()
 LATEST = sales["InvoiceDate"].max()
@@ -78,7 +115,7 @@ def assistant(question):
     if answer:
         return {"answer": answer, "sources": ["calculated from sales data"]}
 
-    docs = db.similarity_search(question, k=3)
+    docs = get_db().similarity_search(question, k=3)
     context = "\n\n".join(d.page_content for d in docs)
     prompt = f"""Answer in one or two sentences using the information below.
 If it does not cover the topic, say: "I don't have enough information."
