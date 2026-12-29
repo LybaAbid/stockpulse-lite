@@ -20,6 +20,16 @@ class DateRange:
         if self.start_date is None and self.end_date is None:
             return df
 
+        dates = df["InvoiceDate"]
+        if dates.is_monotonic_increasing:
+            # The rows are in date order, so take one slice without copying the data.
+            first, last = 0, len(df)
+            if self.start_date:
+                first = dates.searchsorted(pd.Timestamp(self.start_date))
+            if self.end_date:
+                last = dates.searchsorted(pd.Timestamp(self.end_date) + pd.Timedelta(days=1))
+            return df.iloc[first:last]
+
         # normalize() removes the time, so late sales on the end date still count.
         days = df["InvoiceDate"].dt.normalize()
         keep = pd.Series(True, index=df.index)
@@ -30,4 +40,3 @@ class DateRange:
             keep &= days <= pd.Timestamp(self.end_date)
 
         return df[keep]
-    

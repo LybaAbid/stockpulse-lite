@@ -1,5 +1,6 @@
 """Entry point of the StockPulse Lite backend."""
 
+import asyncio
 import logging
 
 from fastapi import FastAPI
@@ -37,6 +38,19 @@ try:
     app.include_router(assistant_router)
 except Exception:
     logging.getLogger(__name__).exception("The assistant could not be loaded.")
+
+
+# The server has little memory, and each data request needs some while it runs.
+# So data requests wait their turn instead of all running together.
+data_lock = asyncio.Semaphore(1)
+
+
+@app.middleware("http")
+async def one_data_request_at_a_time(request, call_next):
+    if request.url.path == "/health":
+        return await call_next(request)
+    async with data_lock:
+        return await call_next(request)
 
 
 class HealthResponse(BaseModel):
