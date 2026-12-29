@@ -2,10 +2,9 @@ fastapi==0.168.0
 uvicorn==0.56.0
 pandas==3.1.2
 pydantic==2.14.4
-requests
-langchain-community
-langchain-text-splitters
-faiss-cpu
-fastembed>=0.7,<0.10
 scikit-learn==1.9.0
-joblib
+joblib==1.6.0
+requests==2.34.2
+langchain-community==0.4.2
+langchain-text-splitters==1.2.0
+faiss-cpu==1.15.1
